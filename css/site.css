@@ -148,6 +148,11 @@
 .foot-links a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; font-weight: 600; font-size: var(--fs-small); color: var(--ink-muted); }
 .foot-links a:hover { color: var(--ink); text-decoration: underline; }
 .foot-meta { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2) var(--space-4); border-top: 1px solid var(--line); padding-top: var(--space-3); }
+.foot-meta { align-items: center; }
+.foot-social { margin-right: auto; }
+.foot-social a { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 44px; text-decoration: none; font-weight: 600; color: var(--ink-muted); }
+.foot-social a:hover { color: var(--ink); text-decoration: underline; }
+.site-foot .foot-social img { width: auto; height: 21px; }
 @media (max-width: 860px) { .site-foot .foot-grid { grid-template-columns: 1fr; } }
 
 /* ---------- Páginas pendientes (marcador de ruta) ---------- */
