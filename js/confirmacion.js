@@ -4,7 +4,7 @@
 (() => {
   const box = document.getElementById('conf-cuerpo'); if (!box) return;
   let env = null; try { env = JSON.parse(sessionStorage.getItem('ic_envio') || 'null'); } catch (e) {}
-  const mail = '<a href="mailto:pablo@integracoretech.com">pablo@integracoretech.com</a>';
+  const mail = '<a href="mailto:info@integracoretech.com">info@integracoretech.com</a>';
   const agenda = '<a href="https://calendar.app.google/J1nHAJsJ6yLDKBkW7" target="_blank" rel="noopener noreferrer">agenda una reunión de 45 minutos</a>';
   const add = (h) => { box.insertAdjacentHTML('beforeend', h); };
   if (env && env.t && Date.now() - env.t < 30 * 60 * 1000) {

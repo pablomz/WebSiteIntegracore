@@ -11,7 +11,7 @@
   const submit = document.getElementById('formsubmit');
   const consent = document.getElementById('consent');
   const AGENDA = 'https://calendar.app.google/J1nHAJsJ6yLDKBkW7';
-  const MAIL = 'pablo@integracoretech.com';
+  const MAIL = 'info@integracoretech.com';
   const VENTANA = 30 * 60 * 1000;          // bloqueo de reenvío tras un envío en esta sesión
   const ESPERA_MAX = 25 * 1000;            // si la página sigue aquí tras este tiempo, no hubo confirmación
   const t0 = Date.now();
