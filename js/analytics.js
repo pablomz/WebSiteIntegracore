@@ -4,26 +4,35 @@
    - Solo el identificador de medición G-BMCZRDDKR2. Sin Google Tag Manager, Ads, remarketing ni Google Signals.
    - No lee ni transmite datos del formulario. Del formulario solo salen valores de una lista cerrada (ver ALLOW).
    - No modifica js/zoho-form.js ni js/confirmacion.js: escucha desde fuera.
-   Marca local de la decisión: localStorage «ic_consent» (decisión, fecha, versión). Sin datos personales. */
+   Marca local de la decisión: localStorage «ic_consent» (decisión, fecha, versión). Sin datos personales.
+   La decisión vale 180 días desde que se toma (no se renueva al visitar): al vencer se vuelve a preguntar y no se envía nada hasta una nueva aceptación. */
 (() => {
   'use strict';
   const MID = 'G-BMCZRDDKR2';
   const KEY = 'ic_consent';
   const VER = 1;
-  const TEST = 'ic_ga_test';           // localStorage «1»: eventos marcados como tráfico interno + DebugView
+  const TTL = 180 * 24 * 60 * 60 * 1000;   // vigencia de la decisión: 180 días
+  const COOKIE_DAYS = 180;                  // vigencia de las cookies de Google Analytics, sin renovación
+  const TEST = 'ic_ga_test';           // localStorage «1»: debug_mode (DebugView; excluido de informes por el filtro de desarrolladores)
   const SRC = 'https://www.googletagmanager.com/gtag/js?id=' + MID;
 
   /* ---------- almacenamiento seguro ---------- */
   let mem = null;
   const lsGet = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const lsDel = (k) => { try { localStorage.removeItem(k); } catch (e) { /* sin almacenamiento */ } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
   const ssGet = (k) => { try { return sessionStorage.getItem(k); } catch (e) { return null; } };
   const ssSet = (k, v) => { try { sessionStorage.setItem(k, v); } catch (e) { /* sin almacenamiento */ } };
 
   const readChoice = () => {
     try {
-      const o = JSON.parse(lsGet(KEY) || 'null');
-      if (o && o.v === VER && (o.c === 'granted' || o.c === 'denied')) return o.c;
+      const raw = lsGet(KEY);
+      const o = JSON.parse(raw || 'null');
+      if (o && o.v === VER && (o.c === 'granted' || o.c === 'denied') && typeof o.t === 'number') {
+        const edad = Date.now() - o.t;
+        if (edad >= 0 && edad <= TTL) return o.c;
+      }
+      if (raw) { lsDel(KEY); killCookies(); mem = null; return null; }   // vencida o ilegible: vuelve al estado sin consentimiento
     } catch (e) { /* ignorar */ }
     return mem;
   };
@@ -48,8 +57,14 @@
   };
   const FIELD_IDS = { LEADCF1: 1, First_Name: 1, Last_Name: 1, Company: 1, Email: 1, consent: 1 };
   const NETWORKS = { 'linkedin.com': 'linkedin', 'facebook.com': 'facebook', 'instagram.com': 'instagram' };
-  const UTM = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'];
-  const UTM_OK = /^[a-z0-9_.\-]{1,60}$/i;
+  /* Campañas: solo se conservan valores de esta lista (se comparan en minúsculas). Todo valor no reconocido se descarta.
+     utm_content y utm_term no se conservan. Los valores son una PROPUESTA por ratificar (Frente 04 / Dirección):
+     para medir una campaña nueva hay que añadirla aquí y publicar. */
+  const UTM_CONTROLADOS = {
+    utm_source: ['linkedin', 'facebook', 'instagram', 'newsletter', 'bni', 'estratek', 'email', 'whatsapp'],
+    utm_medium: ['social', 'email', 'referral', 'qr', 'evento'],
+    utm_campaign: ['lanzamiento_integracore', 'fuera_del_piloto_automatico', 'bni_transformacion']
+  };
 
   /* Parámetros permitidos por evento. Todo lo demás se descarta antes de enviar. */
   const TOKEN = /^[a-z0-9_]{1,40}$/;
@@ -73,7 +88,10 @@
     try {
       const p = new URLSearchParams(location.search);
       const keep = [];
-      UTM.forEach((k) => { const v = p.get(k); if (v && UTM_OK.test(v)) keep.push(k + '=' + encodeURIComponent(v)); });
+      Object.keys(UTM_CONTROLADOS).forEach((k) => {
+        const v = (p.get(k) || '').toLowerCase();
+        if (v && UTM_CONTROLADOS[k].indexOf(v) !== -1) keep.push(k + '=' + v);
+      });
       const t = p.get('tema'); if (t && TEMA[t]) keep.push('tema=' + t);
       if (keep.length) q = '?' + keep.join('&');
     } catch (e) { /* sin parámetros */ }
@@ -109,7 +127,8 @@
     gtag('event', name, out);
   };
 
-  const pageView = () => send('page_view', { page_location: cleanUrl(), page_referrer: cleanRef(), page_title: document.title });
+  let pvSent = false;
+  const pageView = () => { if (pvSent) return; pvSent = true; send('page_view', { page_location: cleanUrl(), page_referrer: cleanRef(), page_title: document.title }); };
 
   const load = () => {
     if (loaded) return;
@@ -122,12 +141,13 @@
       allow_ad_personalization_signals: false,
       transport_type: 'beacon',
       cookie_flags: 'SameSite=Lax;Secure',
-      cookie_expires: 15552000
+      cookie_expires: COOKIE_DAYS * 24 * 60 * 60,
+      cookie_update: false
     };
     /* Por defecto (eventos automáticos que configure GA4 en el panel) también salen con la URL y el referrer saneados. */
     cfg.page_location = cleanUrl();
     const ref = cleanRef(); if (ref) cfg.page_referrer = ref;
-    if (testMode) { cfg.debug_mode = true; cfg.traffic_type = 'internal'; }
+    if (testMode) cfg.debug_mode = true;   // DebugView; el filtro «Tráfico de desarrolladores» de GA4 lo saca de los informes
     gtag('config', MID, cfg);
     const s = document.createElement('script');
     s.async = true; s.src = SRC;
