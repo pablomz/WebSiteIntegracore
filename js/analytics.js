@@ -62,7 +62,7 @@
     social_click: { network: /^(linkedin|facebook|instagram)$/, link_location: /^(header|footer|main|other)$/ },
     form_start: { form_id: /^contacto$/ },
     form_submit_attempt: { form_id: /^contacto$/, service_id: TOKEN },
-    form_error: { form_id: /^contacto$/, error_count: 'int', error_fields: /^[A-Za-z_,]{1,60}$/ },
+    form_error: { form_id: /^contacto$/, error_count: 'int', error_fields: /^[A-Za-z0-9_,]{1,60}$/ },
     contact_confirmation: { form_id: /^contacto$/, service_id: TOKEN }
   };
 
