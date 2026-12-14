@@ -124,6 +124,9 @@
       cookie_flags: 'SameSite=Lax;Secure',
       cookie_expires: 15552000
     };
+    /* Por defecto (eventos automáticos que configure GA4 en el panel) también salen con la URL y el referrer saneados. */
+    cfg.page_location = cleanUrl();
+    const ref = cleanRef(); if (ref) cfg.page_referrer = ref;
     if (testMode) { cfg.debug_mode = true; cfg.traffic_type = 'internal'; }
     gtag('config', MID, cfg);
     const s = document.createElement('script');
